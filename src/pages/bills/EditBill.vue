@@ -2,9 +2,13 @@
 import {defineComponent} from 'vue';
 import axios from 'axios';
 import router from '@/router.ts';
+import Autocomplete from '@components/Autocomplete/Autocomplete.vue';
 
 export default defineComponent({
   name: 'EditBill',
+  components: {
+    Autocomplete
+  },
   created() {
     this.getBill();
   },
@@ -17,7 +21,9 @@ export default defineComponent({
         amount: null,
         price: null,
         discount: null,
-      }
+      },
+      listProducts: null,
+      listProductsMeta: null,
     };
   },
   methods: {
@@ -58,7 +64,22 @@ export default defineComponent({
           .catch(error => {
             console.log(error);
           });
-    }
+    },
+    getProducts(searchTerm) {
+      const params = {
+        filter: 'name',
+        search: searchTerm,
+      };
+      axios.get('/api/product/list', {params})
+          .then(response => {
+            this.listProducts = response.data.items;
+            this.listProductsMeta = response.data.meta;
+          })
+    },
+    setProduct(productId) {
+      console.log('setProduct', productId);
+      this.formItem.productId = productId;
+    },
   },
 })
 </script>
@@ -69,12 +90,13 @@ export default defineComponent({
   <div class="p-5 bg-white dark:bg-gray-900 antialiased ">
     <div class="max-w-md mx-auto grid grid-cols-5 gap-5">
       <div >
-        <input
-            v-model="formItem.productId"
-            type="text"
-            class="block py-2.5 px-0 w-full text-sm text-gray-900 bg-transparent border-0 border-b-2 border-gray-300 appearance-none dark:text-white dark:border-gray-600 dark:focus:border-blue-500 focus:outline-none focus:ring-0 focus:border-blue-600 peer"
-            placeholder="товар"
-            required
+        <autocomplete
+            @search-changed="getProducts($event)"
+            @value-selected="setProduct($event)"
+            :item-name="'name'"
+            :item-value="'id'"
+            :items="listProducts"
+            :items-meta="listProductsMeta"
         />
       </div>
 
@@ -131,10 +153,11 @@ export default defineComponent({
         </thead>
         <tbody>
         <tr v-if="this.bill?.items.length > 1"
-            v-for="item in this.bill.items"
-            class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 grid grid-cols-6 gap-2"
+            v-for="(item, index) in this.bill.items"
+            class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 grid grid-cols-7 gap-2"
         >
-          <div class="col-span-5 px-6">
+          <div class="col-span-1">{{ index }}</div>
+          <div class="col-span-4 px-6">
             {{ item.product?.name || 'не установлено' }}
           </div>
           <div class="col-span-1 text-right">
@@ -144,7 +167,7 @@ export default defineComponent({
             {{ item.amount.toFixed(3) || 'не установлено' }}
             x
             {{ item.price.toFixed(2) }}
-            <span v-if="item.discount">-{{ item.discount}}</span>
+            <span v-if="item.discount">-{{ item.discount}}%</span>
           </div>
 
         </tr>

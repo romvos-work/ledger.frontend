@@ -2,17 +2,12 @@
 import {defineComponent} from 'vue'
 
 export default defineComponent({
-  name: "Autocomplete"
+  name: 'AutocompleteSize'
 })
 </script>
 
 <template>
 
-  <autocomplete
-      :item=""
-      :id=""
-      :route=""
-    />
 </template>
 
 <style scoped>

@@ -138,12 +138,10 @@ export default defineComponent({
         <td class="px-6 py-4">
           <div class="w-full md:w-1/3 px-3 mb-6 md:mb-0">
             <div class="md:w-2/3">
-              <button
-                  @click="editBill(item.id)"
-                  type="button"
+              <a :href="`/bills/${item.id}/edit`"
                   class="shadow bg-green-500 hover:bg-green-700 focus:shadow-outline focus:outline-none text-white font-bold py-2 px-4 rounded" >
                 редактировать
-              </button>
+              </a>
             </div>
           </div>
         </td>
