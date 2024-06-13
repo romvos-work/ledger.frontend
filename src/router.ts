@@ -1,13 +1,18 @@
 import {createRouter, createWebHistory} from 'vue-router';
-import {defineComponent} from "vue";
-import PageFirst from './pages/index/PageFirst.vue';
-import Sampling from "./pages/list/Sampling.vue";
 
-const routes = [
+import PageFirst from './pages/index/PageFirst.vue';
+import PageCurrency from '@pages/currency/PageCurrency.vue';
+import PageBills from '@pages/bills/PageBills.vue';
+import PageShops from '@pages/currency/PageShops.vue';
+import EditBill from '@pages/bills/EditBill.vue';
+
+const routes= [
     { path: '/', component: PageFirst},
     { path: '/index', component: PageFirst},
-    { path: '/sampling', component: Sampling},
-    { path: '/list', component: Sampling},
+    { path: '/currency', component: PageCurrency},
+    { path: '/bills', component: PageBills},
+    { path: '/bills/:id/edit', component: EditBill},
+    { path: '/shops', component: PageShops},
 ];
 
 const router = createRouter({
