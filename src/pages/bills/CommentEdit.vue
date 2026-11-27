@@ -1,65 +1,107 @@
 <script lang="ts">
-import {defineComponent} from 'vue'
+import { defineComponent, type PropType } from 'vue';
 
 export default defineComponent({
   name: 'CommentEdit',
-  components: {},
   emits: ['comment-change'],
   props: {
     billItem: {
-      type: Object,
-      default: {},
-    },
-    show: {
-      type: Boolean,
-      default: false,
-    },
-    index: {
-      type: Number,
-      default: null,
-    },
-  },
-  methods: {
-    emitByTimeout(event) {
-      console.log('emitByTime');
-        clearTimeout(this.timer);
-        this.timer = setTimeout(() => {
-          console.log('lets emit');
-          this.$emit('comment-change', event);
-        }, 300);
+      type: Object as PropType<{ id: number; comment?: string | null }>,
+      required: true,
     },
   },
   data() {
-    return {
-      comment: null,
-      timer: null,
-    };
+    const comment = this.billItem.comment ?? '';
+    return { comment, lastSubmitted: comment };
   },
-})
+  mounted() {
+    window.addEventListener('scroll', this.reposition, true);
+    window.addEventListener('resize', this.reposition);
+  },
+  beforeUnmount() {
+    window.removeEventListener('scroll', this.reposition, true);
+    window.removeEventListener('resize', this.reposition);
+    this.save();
+  },
+  methods: {
+    positionPopup() {
+      const trigger = this.$refs.trigger as HTMLButtonElement;
+      const popup = this.$refs.popup as HTMLElement;
+      const rect = trigger.getBoundingClientRect();
+      const below = rect.top < 136 && window.innerHeight - rect.bottom > rect.top;
+
+      popup.style.setProperty('--comment-anchor', `${rect.right}px`);
+      popup.style.top = below ? `${rect.bottom + 8}px` : 'auto';
+      popup.style.bottom = below ? 'auto' : `${window.innerHeight - rect.top + 8}px`;
+    },
+    reposition() {
+      const popup = this.$refs.popup as HTMLElement;
+      if (popup.matches(':popover-open')) this.positionPopup();
+    },
+    onToggle(event: Event) {
+      if ((event as Event & { newState: string }).newState === 'open') {
+        this.positionPopup();
+      } else {
+        this.save();
+      }
+    },
+    save() {
+      if (this.comment === this.lastSubmitted) return;
+      this.lastSubmitted = this.comment;
+      this.$emit('comment-change', { billItemId: this.billItem.id, commentNew: this.comment });
+    },
+  },
+});
 </script>
 
 <template>
-      <div v-show="show" class="max-w-sm mx-auto">
-        <div class="mb-5">
-          Коммент: {{ billItem?.comment || 'пустой' }}
-          <textarea v-model="comment"
-                 @change="emitByTimeout({
-                   billItemId: billItem.id,
-                   commentNew: comment,
-                   idx: index
-                 })"
-                 rows="3"
-                 class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-          />
-        </div>
-      <hr>
-    </div>
-
+  <button
+    ref="trigger"
+    class="row-action"
+    type="button"
+    :popovertarget="`bill-comment-${billItem.id}`"
+  >
+    Комментарий
+  </button>
+  <div
+    :id="`bill-comment-${billItem.id}`"
+    ref="popup"
+    class="comment-popup"
+    popover
+    @beforetoggle="onToggle"
+  >
+    <label class="grid gap-1.5 font-semibold">
+      Комментарий
+      <textarea
+        v-model="comment"
+        rows="3"
+        placeholder="Заметка к позиции чека"
+        autofocus
+        @change="save"
+      />
+    </label>
+  </div>
 </template>
 
 <style scoped>
-.tag-button {
-  margin-top: 5px;
-  margin-left: 5px;
+.comment-popup {
+  --comment-width: min(18rem, calc(100vw - 1rem));
+
+  position: fixed;
+  inset: auto;
+  left: clamp(0.5rem, calc(var(--comment-anchor) - var(--comment-width)), calc(100vw - var(--comment-width) - 0.5rem));
+  width: var(--comment-width);
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--sheet);
+  color: var(--text);
+  box-shadow: 0 4px 16px rgb(15 23 42 / 16%);
+  font-size: 0.875rem;
+}
+
+.comment-popup textarea {
+  resize: vertical;
 }
 </style>

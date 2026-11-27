@@ -1,145 +1,128 @@
 <script lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, type PropType } from 'vue';
+
+type Suggestion = Record<string, string | number>;
 
 export default defineComponent({
   name: 'Autocomplete',
-  emits: ['value-selected', 'search-changed'],
+  emits: ['update:modelValue', 'value-selected', 'search-changed'],
   props: {
-    modelValue: {
-      type: String,
-      default: '',
-    },
-    urlGetData: {
-      type: String,
-      default: '',
-    },
-    itemName: {
-      type: String,
-      default: 'name',
-    },
-    itemValue: {
-      type: String,
-      default: 'id',
-    },
-    items: null,
-    itemsMeta: null,
-  },
-  computed: {
+    modelValue: { type: String, default: '' },
+    labelText: { type: String, default: 'Товар' },
+    itemName: { type: String, default: 'name' },
+    itemValue: { type: String, default: 'id' },
+    items: { type: Array as PropType<Suggestion[]>, default: () => [] },
+    itemsMeta: { type: Object as PropType<{ total?: number } | null>, default: null },
   },
   data() {
     return {
       itemHighlighted: 0,
-      listHidden: '',
-      searchTerm: '',
-      timerSearchChanged: null,
+      visible: false,
+      timer: undefined as number | undefined,
     };
   },
+  beforeUnmount() {
+    window.clearTimeout(this.timer);
+  },
   methods: {
-    onKeyDown(e) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        if (this.itemHighlighted < (this.items.length - 1)) {
-          this.itemHighlighted++;
-        }
+    onInput(event: Event) {
+      const value = (event.target as HTMLInputElement).value;
+      this.$emit('update:modelValue', value);
+      this.$emit('value-selected', null);
+      this.visible = true;
+      this.itemHighlighted = 0;
+      window.clearTimeout(this.timer);
+      this.timer = window.setTimeout(() => this.$emit('search-changed', value), 250);
+    },
+    onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        this.visible = false;
+        return;
       }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (this.itemHighlighted > 0) {
-          this.itemHighlighted--;
-        }
-      }
+      if (!this.visible || !this.items?.length) return;
 
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        this.listHide();
-      }
-
-      if (e.key === 'Enter') {
-        // e.preventDefault();
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        this.itemHighlighted = Math.max(0, Math.min(this.itemHighlighted + step, this.items.length - 1));
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
         this.choose(this.items[this.itemHighlighted]);
-        this.listHide();
-      }
-
-      console.log(this.items?.lenght, this.itemHighlighted);
-    },
-    checkShow(event) {
-      console.log('checkShow');
-      if (this.listHidden === 'hidden' && this.items?.length > 0) {
-
       }
     },
-    changedSearchTerm (term) {
-      clearTimeout(this.timerSearchChanged);
-      this.timerSearchChanged = setTimeout(() => {
-        this.itemHighlighted = 0;
-        this.$emit('search-changed', term);
-      }, 1000);
-    },
-    choose(item) {
-      console.log('choosen', this.itemHighlighted);
-      this.searchTerm = item[this.itemName];
-      this.listHide();
+    choose(item: Suggestion) {
+      window.clearTimeout(this.timer);
+      this.visible = false;
+      this.$emit('update:modelValue', String(item[this.itemName]));
       this.$emit('value-selected', item[this.itemValue]);
     },
-    listHide() {
-      this.listHidden = 'hidden';
-    },
-    listShow() {
-      this.listHidden = '';
-    },
-  }
-})
+  },
+});
 </script>
 
 <template>
-  <!--  Button Trigger-->
-  <input
-      v-model="searchTerm"
-      @input="changedSearchTerm(searchTerm)"
-      @click="checkShow($event)"
-      @focus="listShow"
-      @focusout="listHide"
-      @keydown="onKeyDown"
-      type="text"
-      class="block py-2.5 px-0 w-full text-sm text-gray-900 bg-transparent border-0 border-b-2 border-gray-300 appearance-none dark:text-white dark:border-gray-600 dark:focus:border-blue-500 focus:outline-none focus:ring-0 focus:border-blue-600 peer"
-      placeholder="товар"
-  />
-
-  <!-- Dropdown menu -->
-  <div id="dropdown"
-       @focusout="listHide"
-       :class="listHidden"
-       class="z-10 absolute bg-white divide-y divide-gray-100 rounded-lg shadow w-44 dark:bg-gray-700"
-  >
+  <div class="relative min-w-0">
+    <label class="grid gap-1.5">
+      {{ labelText }}
+      <input
+        :value="modelValue"
+        type="text"
+        autocomplete="off"
+        placeholder="Начните вводить название"
+        @input="onInput"
+        @focus="visible = true"
+        @blur="visible = false"
+        @keydown="onKeyDown"
+      />
+    </label>
     <ul
-        class="text-sm text-gray-700 dark:text-gray-200"
-        aria-labelledby="dropdownDefaultButton"
+      v-if="visible && items?.length"
+      class="suggestions"
+      aria-label="Подходящие товары"
     >
-      <li v-for="(item, idx) in this.items"
+      <li v-for="(item, index) in items" :key="item[itemValue]">
+        <button
+          class="suggestion"
+          :class="{ highlighted: index === itemHighlighted }"
+          type="button"
+          tabindex="-1"
+          @mousedown.prevent
           @click="choose(item)"
-          class="autocomplete-item"
-          :class="{highlighted: idx == itemHighlighted}"
-      >
-        <span class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
-          {{ item[this.itemName] }}
-        </span>
+        >
+          {{ item[itemName] }}
+        </button>
       </li>
+      <li v-if="itemsMeta?.total" class="px-2 py-1 text-xs text-[var(--muted)]">Найдено: {{ itemsMeta.total }}</li>
     </ul>
-    <div v-if="itemsMeta?.total" class="py-2">
-      <span class="block px-3 text-right text-sm text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-gray-200 dark:hover:text-white">
-        найдено: {{ itemsMeta.total || 'not set' }}
-      </span>
-    </div>
   </div>
 </template>
 
 <style scoped>
-.dropdown li {
-  padding: 5px 10px;
-  cursor: pointer;
+.suggestions {
+  position: absolute;
+  z-index: 10;
+  inset-inline: 0;
+  top: calc(100% + 0.25rem);
+  max-height: 15rem;
+  overflow-y: auto;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--sheet);
+  box-shadow: 0 4px 8px rgb(15 23 42 / 12%);
 }
-li.highlighted {
-  background-color: #007bff;
-  color: white;
+
+.suggestion {
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+
+.suggestion:hover,
+.highlighted {
+  background: var(--action-hover);
 }
 </style>

@@ -27,7 +27,9 @@ const linksNav = [
     </div>
   </header>
   <main class="page-width page-content">
-    <slot />
+    <div class="page-sheet">
+      <slot />
+    </div>
   </main>
 </template>
 
@@ -87,7 +89,23 @@ const linksNav = [
   padding-block: clamp(1.5rem, 5vw, 3rem);
 }
 
+.page-sheet {
+  --sheet: #fff;
+  --line: #dce2e8;
+
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 7%);
+}
+
 @media (prefers-color-scheme: dark) {
+  .page-sheet {
+    --sheet: #18202c;
+    --line: #344153;
+  }
+
   .page-header {
     background: #18202c;
     border-color: #344153;
