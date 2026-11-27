@@ -13,4 +13,7 @@ export default defineConfig({
       "@pages": fileURLToPath(new URL("./src/pages", import.meta.url)),
     },
   },
+  server: {
+    allowedHosts: ['ledger.com'],
+  },
 })
