@@ -13,15 +13,14 @@ import Dashboard from '@pages/dashboard/Dashboard.vue';
 import PageTagEdit from "@pages/tags/PageTagEdit.vue";
 
 const routes= [
-    { path: '/', component: Dashboard },
-    { path: '/dashboard', component: Dashboard },
+    { path: '/dashboard', alias: '/', component: Dashboard },
     { path: '/currency', component: PageCurrency },
     { path: '/products', component: PageProducts },
-    { path: '/product/:id/edit', component: PageProductEdit },
+    { path: '/product/:id/edit', meta: { section: '/products' }, component: PageProductEdit },
     { path: '/tags', component: PageTags },
-    { path: '/tags/:id/edit', component: PageTagEdit },
+    { path: '/tags/:id/edit', meta: { section: '/tags' }, component: PageTagEdit },
     { path: '/bills', component: PageBills },
-    { path: '/bills/:id/edit', component: PageBillEdit },
+    { path: '/bills/:id/edit', meta: { section: '/bills' }, component: PageBillEdit },
     { path: '/shops', component: PageShops },
     { path: '/pazaak', component: PagePazaak },
 ];

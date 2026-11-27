@@ -1,67 +1,110 @@
-<script lang="ts">
-import { defineComponent } from 'vue';
-
-export default defineComponent({
-  name: 'LayoutPage',
-  data() {
-    return {
-      linksNav: [
-        {
-          title: 'Дашборд',
-          href: '/dashboard',
-        },
-        {
-          title: 'Чеки',
-          href: '/bills',
-        },
-        {
-          title: 'Товары',
-          href: '/products',
-        },
-        {
-          title: 'Магазины',
-          href: '/shops',
-        },
-        {
-          title: 'Тэги',
-          href: '/tags',
-        },
-      ],
-    };
-  },
-});
-
+<script setup lang="ts">
+const linksNav = [
+  { title: 'Дашборд', href: '/dashboard' },
+  { title: 'Чеки', href: '/bills' },
+  { title: 'Товары', href: '/products' },
+  { title: 'Магазины', href: '/shops' },
+  { title: 'Тэги', href: '/tags' },
+];
 </script>
 
 <template>
-  <div id="header">
-    <div class="navigation layback">
-      <span v-for="link in linksNav"
-            class="nav-item"
-      >
-        <a :href="link.href">{{ link.title }}</a>
-      </span>
+  <header class="page-header">
+    <div class="page-width header-inner">
+      <RouterLink class="brand" to="/">Домашний учёт</RouterLink>
+      <nav class="navigation" aria-label="Основная навигация">
+        <RouterLink
+          v-for="link in linksNav"
+          :key="link.href"
+          :to="link.href"
+          class="nav-link"
+          :class="{ 'section-active': $route.meta.section === link.href }"
+          exact-active-class="section-active"
+        >
+          {{ link.title }}
+        </RouterLink>
+      </nav>
     </div>
-  </div>
-  <div class="container-content">
-    <slot name="content" ></slot>
-  </div>
-  <div id="footer"> </div>
+  </header>
+  <main class="page-width page-content">
+    <slot />
+  </main>
 </template>
 
 <style scoped>
-.layback {
-  background-color: lightgray;
-  height: 50px;
-  text-align: left;
+.page-width {
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
 }
-.nav-item {
-  margin-left: 12px;
-  height: 50px;
-  display: inline-block;
-  padding-top: 12px;
+
+.page-header {
+  background: #fff;
+  border-bottom: 1px solid #dce2e8;
 }
-.container-content {
-  margin-top: 35px;
+
+.header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 0.75rem;
+}
+
+.brand {
+  color: #172336;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.nav-link {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.nav-link:hover,
+.nav-link.section-active {
+  background: #eaf1f7;
+  color: #183f60;
+}
+
+.brand:focus-visible,
+.nav-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.page-content {
+  padding-block: clamp(1.5rem, 5vw, 3rem);
+}
+
+@media (prefers-color-scheme: dark) {
+  .page-header {
+    background: #18202c;
+    border-color: #344153;
+  }
+
+  .brand {
+    color: #f1f5f9;
+  }
+
+  .nav-link {
+    color: #cbd5e1;
+  }
+
+  .nav-link:hover,
+  .nav-link.section-active {
+    background: #293b51;
+    color: #f1f5f9;
+  }
 }
 </style>
